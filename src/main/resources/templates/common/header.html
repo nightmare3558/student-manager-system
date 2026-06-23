@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>公共头部</title>
+</head>
+<body>
+<div th:fragment="header" class="layui-header">
+    <div class="layui-logo" style="color: #fff; font-size: 18px; font-weight: bold;">
+        <i class="layui-icon layui-icon-console" style="font-size: 22px; margin-right: 8px;"></i>
+        学生管理系统
+    </div>
+    <ul class="layui-nav layui-layout-right">
+        <li class="layui-nav-item">
+            <a href="javascript:;">
+                <img src="https://cdn.staticfile.org/layui/2.8.18/images/default/head-72.webp" class="layui-nav-img">
+                <span th:text="${session.loginUser != null ? session.loginUser.realName : '未登录'}">管理员</span>
+            </a>
+            <dl class="layui-nav-child">
+                <dd><a th:href="@{/user/profile}">个人中心</a></dd>
+                <dd><a th:href="@{/user/password}">修改密码</a></dd>
+            </dl>
+        </li>
+        <li class="layui-nav-item">
+            <a th:href="@{/logout}" style="cursor: pointer;">
+                <i class="layui-icon layui-icon-logout" style="margin-right: 5px;"></i>退出登录
+            </a>
+        </li>
+    </ul>
+</div>
+</body>
+</html>

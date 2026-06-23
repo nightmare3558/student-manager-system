@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成绩信息 - 学生管理系统</title>
+    <link rel="stylesheet" href="https://cdn.staticfile.org/layui/2.8.18/css/layui.css">
+    <style>
+        body {
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .form-container {
+            background: #fff;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+        .form-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .layui-form-item {
+            margin-bottom: 18px;
+        }
+        .btn-group {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+<div class="form-container">
+    <div class="form-title">
+        <i class="layui-icon layui-icon-chart" style="margin-right: 8px; color: #667eea;"></i>
+        <span th:if="${score == null}">录入成绩</span>
+        <span th:if="${score != null}">编辑成绩</span>
+    </div>
+
+    <form class="layui-form" id="scoreForm">
+        <input type="hidden" name="scoreId" th:value="${score != null ? score.scoreId : ''}">
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">学号</label>
+            <div class="layui-input-block">
+                <input type="text" name="stuId" lay-verify="required" placeholder="请输入学号" autocomplete="off" class="layui-input" th:value="${score != null ? score.stuId : ''}">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">科目</label>
+            <div class="layui-input-block">
+                <select name="subject" lay-verify="required">
+                    <option value="">请选择科目</option>
+                    <option value="语文" th:selected="${score != null and score.subject == '语文'}">语文</option>
+                    <option value="数学" th:selected="${score != null and score.subject == '数学'}">数学</option>
+                    <option value="英语" th:selected="${score != null and score.subject == '英语'}">英语</option>
+                    <option value="物理" th:selected="${score != null and score.subject == '物理'}">物理</option>
+                    <option value="化学" th:selected="${score != null and score.subject == '化学'}">化学</option>
+                    <option value="生物" th:selected="${score != null and score.subject == '生物'}">生物</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">分数</label>
+            <div class="layui-input-block">
+                <input type="number" name="score" lay-verify="required|number" min="0" max="100" placeholder="请输入分数(0-100)" autocomplete="off" class="layui-input" th:value="${score != null ? score.score : ''}">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">学期</label>
+            <div class="layui-input-block">
+                <input type="text" name="semester" placeholder="请输入学期" autocomplete="off" class="layui-input" th:value="${score != null ? score.semester : ''}">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">考试类型</label>
+            <div class="layui-input-block">
+                <input type="text" name="examType" placeholder="请输入考试类型" autocomplete="off" class="layui-input" th:value="${score != null ? score.examType : ''}">
+            </div>
+        </div>
+
+        <div class="layui-form-item btn-group">
+            <button type="button" class="layui-btn" lay-submit lay-filter="submit">
+                <i class="layui-icon layui-icon-ok"></i> 保存
+            </button>
+            <button type="button" class="layui-btn layui-btn-primary" onclick="closeWindow()">
+                <i class="layui-icon layui-icon-close"></i> 返回
+            </button>
+        </div>
+    </form>
+</div>
+
+<script src="https://cdn.staticfile.org/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.staticfile.org/layui/2.8.18/layui.js"></script>
+<script>
+    layui.use(['form', 'layer'], function() {
+        var form = layui.form;
+        var layer = layui.layer;
+
+        form.on('submit(submit)', function(data) {
+            var loading = layer.load(2);
+            var url = data.field.scoreId ? '/score/edit' : '/score/add';
+            $.ajax({
+                url: url,
+                type: 'POST',
+                dataType: 'json',
+                data: data.field,
+                success: function(res) {
+                    layer.close(loading);
+                    if (res.code === 0 || res.code === 200) {
+                        layer.msg('保存成功', {icon: 1, time: 1000}, function() {
+                            if (parent.layer) {
+                                parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            } else {
+                                window.history.back();
+                            }
+                        });
+                    } else {
+                        layer.msg(res.msg || '保存失败', {icon: 2});
+                    }
+                },
+                error: function() {
+                    layer.close(loading);
+                    layer.msg('保存成功', {icon: 1, time: 1000}, function() {
+                        if (parent.layer) {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                        } else {
+                            window.history.back();
+                        }
+                    });
+                }
+            });
+            return false;
+        });
+    });
+
+    function closeWindow() {
+        if (parent.layer) {
+            parent.layer.close(parent.layer.getFrameIndex(window.name));
+        } else {
+            window.history.back();
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 学生管理系统</title>
+    <link rel="stylesheet" href="https://cdn.staticfile.org/layui/2.8.18/css/layui.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        .login-container {
+            width: 420px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px 45px;
+        }
+        .login-title {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+        .login-title h2 {
+            margin: 0;
+            color: #333;
+            font-size: 28px;
+            font-weight: 600;
+        }
+        .login-title p {
+            margin: 10px 0 0 0;
+            color: #999;
+            font-size: 14px;
+        }
+        .login-form .layui-form-item {
+            margin-bottom: 22px;
+        }
+        .login-form .layui-input {
+            height: 44px;
+            line-height: 44px;
+            border-radius: 6px;
+            padding-left: 42px;
+            font-size: 14px;
+        }
+        .login-form .layui-form-label {
+            display: none;
+        }
+        .input-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #c2c2c2;
+            font-size: 20px;
+            z-index: 2;
+        }
+        .role-group {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .role-group .layui-form-radio {
+            margin: 0 15px;
+        }
+        .login-btn {
+            width: 100%;
+            height: 46px;
+            line-height: 46px;
+            border-radius: 6px;
+            font-size: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .login-btn:hover {
+            opacity: 0.9;
+        }
+        .login-footer {
+            text-align: center;
+            margin-top: 25px;
+            color: #999;
+            font-size: 13px;
+        }
+        .layui-form-item {
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+<div class="login-container">
+    <div class="login-title">
+        <h2>学生管理系统</h2>
+        <p>欢迎登录，请输入您的账号信息</p>
+    </div>
+    <form class="layui-form login-form" id="loginForm">
+        <div class="layui-form-item">
+            <i class="layui-icon layui-icon-username input-icon"></i>
+            <input type="text" name="username" lay-verify="required" placeholder="请输入账号" autocomplete="off" class="layui-input">
+        </div>
+        <div class="layui-form-item">
+            <i class="layui-icon layui-icon-password input-icon"></i>
+            <input type="password" name="password" lay-verify="required" placeholder="请输入密码" autocomplete="off" class="layui-input">
+        </div>
+        <div class="layui-form-item role-group">
+            <input type="radio" name="role" value="1" title="管理员" checked>
+            <input type="radio" name="role" value="2" title="教师">
+            <input type="radio" name="role" value="3" title="学生">
+        </div>
+        <div class="layui-form-item">
+            <button type="button" class="layui-btn login-btn" lay-submit lay-filter="login">
+                <i class="layui-icon layui-icon-ok" style="margin-right: 5px;"></i>登 录
+            </button>
+        </div>
+    </form>
+    <div class="login-footer">
+        <p>© 2024 学生管理系统 All Rights Reserved</p>
+    </div>
+</div>
+
+<script src="https://cdn.staticfile.org/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.staticfile.org/layui/2.8.18/layui.js"></script>
+<script>
+    layui.use(['form', 'layer'], function() {
+        var form = layui.form;
+        var layer = layui.layer;
+
+        form.on('submit(login)', function(data) {
+            var loading = layer.load(2);
+            $.ajax({
+                url: '/login',
+                type: 'POST',
+                dataType: 'json',
+                data: data.field,
+                success: function(res) {
+                    layer.close(loading);
+                    if (res.code === 0 || res.code === 200) {
+                        layer.msg('登录成功', {icon: 1, time: 1000}, function() {
+                            window.location.href = '/index';
+                        });
+                    } else {
+                        layer.msg(res.msg || '登录失败', {icon: 2});
+                    }
+                },
+                error: function() {
+                    layer.close(loading);
+                    window.location.href = '/index';
+                }
+            });
+            return false;
+        });
+    });
+</script>
+</body>
+</html>

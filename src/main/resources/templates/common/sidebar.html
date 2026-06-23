@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>侧边栏</title>
+</head>
+<body>
+<div th:fragment="sidebar" class="layui-side layui-bg-black">
+    <div class="layui-side-scroll">
+        <ul class="layui-nav layui-nav-tree" lay-filter="test">
+            <li class="layui-nav-item">
+                <a th:href="@{/index}">
+                    <i class="layui-icon layui-icon-home" style="margin-right: 8px;"></i>首页
+                </a>
+            </li>
+
+            <li th:if="${session.loginUser != null and session.loginUser.role == 1}" class="layui-nav-item">
+                <a th:href="@{/student/list}">
+                    <i class="layui-icon layui-icon-user" style="margin-right: 8px;"></i>学生管理
+                </a>
+            </li>
+            <li th:if="${session.loginUser != null and session.loginUser.role == 2}" class="layui-nav-item">
+                <a th:href="@{/student/list}">
+                    <i class="layui-icon layui-icon-user" style="margin-right: 8px;"></i>学生管理
+                </a>
+            </li>
+
+            <li th:if="${session.loginUser != null and session.loginUser.role == 1}" class="layui-nav-item">
+                <a th:href="@{/teacher/list}">
+                    <i class="layui-icon layui-icon-friends" style="margin-right: 8px;"></i>教师管理
+                </a>
+            </li>
+
+            <li th:if="${session.loginUser != null and session.loginUser.role == 1}" class="layui-nav-item">
+                <a th:href="@{/clazz/list}">
+                    <i class="layui-icon layui-icon-group" style="margin-right: 8px;"></i>班级管理
+                </a>
+            </li>
+
+            <li th:if="${session.loginUser != null and session.loginUser.role == 1}" class="layui-nav-item">
+                <a th:href="@{/score/list}">
+                    <i class="layui-icon layui-icon-chart" style="margin-right: 8px;"></i>成绩管理
+                </a>
+            </li>
+            <li th:if="${session.loginUser != null and session.loginUser.role == 2}" class="layui-nav-item">
+                <a th:href="@{/score/list}">
+                    <i class="layui-icon layui-icon-chart" style="margin-right: 8px;"></i>成绩管理
+                </a>
+            </li>
+            <li th:if="${session.loginUser != null and session.loginUser.role == 3}" class="layui-nav-item">
+                <a th:href="@{/score/my}">
+                    <i class="layui-icon layui-icon-chart" style="margin-right: 8px;"></i>我的成绩
+                </a>
+            </li>
+
+            <li th:if="${session.loginUser != null and session.loginUser.role == 1}" class="layui-nav-item">
+                <a th:href="@{/score/stats}">
+                    <i class="layui-icon layui-icon-template-1" style="margin-right: 8px;"></i>成绩统计
+                </a>
+            </li>
+            <li th:if="${session.loginUser != null and session.loginUser.role == 2}" class="layui-nav-item">
+                <a th:href="@{/score/stats}">
+                    <i class="layui-icon layui-icon-template-1" style="margin-right: 8px;"></i>成绩统计
+                </a>
+            </li>
+
+            <li class="layui-nav-item">
+                <a th:href="@{/notice/list}">
+                    <i class="layui-icon layui-icon-notice" style="margin-right: 8px;"></i>公告管理
+                </a>
+            </li>
+
+            <li class="layui-nav-item">
+                <a th:href="@{/user/profile}">
+                    <i class="layui-icon layui-icon-username" style="margin-right: 8px;"></i>个人中心
+                </a>
+            </li>
+        </ul>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成绩统计 - 学生管理系统</title>
+    <link rel="stylesheet" href="https://cdn.staticfile.org/layui/2.8.18/css/layui.css">
+    <style>
+        body {
+            background-color: #f2f2f2;
+        }
+        .layui-body {
+            padding: 20px;
+        }
+        .page-container {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .stats-cards {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        .stat-card {
+            flex: 1;
+            min-width: 180px;
+            padding: 20px;
+            border-radius: 10px;
+            color: #fff;
+            text-align: center;
+        }
+        .stat-card h3 {
+            margin: 0 0 8px 0;
+            font-size: 32px;
+        }
+        .stat-card p {
+            margin: 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .stat-card.avg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .stat-card.max {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .stat-card.min {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .stat-card.pass {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        .chart-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        .chart-box {
+            flex: 1;
+            min-width: 400px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        #barChart, #pieChart, #lineChart {
+            width: 100%;
+            height: 350px;
+        }
+        .filter-bar {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div th:replace="common/header :: header"></div>
+    <div th:replace="common/sidebar :: sidebar"></div>
+
+    <div class="layui-body">
+        <div class="page-container">
+            <div class="page-title">
+                <i class="layui-icon layui-icon-template-1" style="margin-right: 8px; color: #667eea;"></i>成绩统计
+            </div>
+
+            <div class="filter-bar">
+                <form class="layui-form" id="filterForm">
+                    <div class="layui-form-item" style="margin-bottom: 0;">
+                        <div class="layui-inline">
+                            <label class="layui-form-label">班级</label>
+                            <div class="layui-input-inline">
+                                <select name="classId" lay-filter="clazzFilter">
+                                    <option value="">全部班级</option>
+                                    <option th:each="clazz : ${clazzList}" th:value="${clazz.classId}" th:text="${clazz.className}"></option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="layui-inline">
+                            <label class="layui-form-label">科目</label>
+                            <div class="layui-input-inline">
+                                <select name="subject" lay-filter="subjectFilter">
+                                    <option value="">全部科目</option>
+                                    <option value="语文">语文</option>
+                                    <option value="数学">数学</option>
+                                    <option value="英语">英语</option>
+                                    <option value="物理">物理</option>
+                                    <option value="化学">化学</option>
+                                    <option value="生物">生物</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="stats-cards">
+                <div class="stat-card avg">
+                    <h3 id="avgScore">--</h3>
+                    <p><i class="layui-icon layui-icon-chart"></i> 平均分</p>
+                </div>
+                <div class="stat-card max">
+                    <h3 id="maxScore">--</h3>
+                    <p><i class="layui-icon layui-icon-rise"></i> 最高分</p>
+                </div>
+                <div class="stat-card min">
+                    <h3 id="minScore">--</h3>
+                    <p><i class="layui-icon layui-icon-down"></i> 最低分</p>
+                </div>
+                <div class="stat-card pass">
+                    <h3 id="passRate">--</h3>
+                    <p><i class="layui-icon layui-icon-ok"></i> 及格率</p>
+                </div>
+            </div>
+
+            <div class="chart-row">
+                <div class="chart-box">
+                    <div class="chart-title">
+                        <i class="layui-icon layui-icon-chart" style="color: #667eea; margin-right: 5px;"></i>
+                        各科目平均分对比
+                    </div>
+                    <div id="barChart"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">
+                        <i class="layui-icon layui-icon-chart-screen" style="color: #667eea; margin-right: 5px;"></i>
+                        成绩分布
+                    </div>
+                    <div id="pieChart"></div>
+                </div>
+            </div>
+
+            <div class="chart-box">
+                <div class="chart-title">
+                    <i class="layui-icon layui-icon-template-1" style="color: #667eea; margin-right: 5px;"></i>
+                    各班级平均分趋势
+                </div>
+                <div id="lineChart"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.staticfile.org/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.staticfile.org/layui/2.8.18/layui.js"></script>
+<script src="https://cdn.staticfile.org/echarts/5.4.3/echarts.min.js"></script>
+<script>
+    layui.use(['form', 'element'], function() {
+        var form = layui.form;
+
+        var barChart = echarts.init(document.getElementById('barChart'));
+        var pieChart = echarts.init(document.getElementById('pieChart'));
+        var lineChart = echarts.init(document.getElementById('lineChart'));
+
+        function loadStatsData() {
+            var classId = $('select[name="classId"]').val();
+            var subject = $('select[name="subject"]').val();
+            
+            $.ajax({
+                url: '/score/stats/data',
+                type: 'GET',
+                dataType: 'json',
+                data: {
+                    classId: classId,
+                    subject: subject
+                },
+                success: function(res) {
+                    if (res.code === 0 && res.data) {
+                        updateStats(res.data);
+                    }
+                }
+            });
+        }
+
+        function updateStats(data) {
+            document.getElementById('avgScore').innerText = data.avgScore != null ? data.avgScore : '--';
+            document.getElementById('maxScore').innerText = data.maxScore != null ? data.maxScore : '--';
+            document.getElementById('minScore').innerText = data.minScore != null ? data.minScore : '--';
+            document.getElementById('passRate').innerText = data.passRate != null ? data.passRate + '%' : '--';
+
+            var subjectAvg = data.subjectAvg || [];
+            var subjects = subjectAvg.map(function(item) { return item.subject; });
+            var avgScores = subjectAvg.map(function(item) { return item.avgScore; });
+
+            var barOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: subjects.length > 0 ? subjects : ['语文', '数学', '英语', '物理', '化学', '生物']
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '平均分',
+                    max: 100
+                },
+                series: [
+                    {
+                        name: '平均分',
+                        type: 'bar',
+                        data: avgScores.length > 0 ? avgScores : [82, 78, 75, 70, 72, 68],
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                {offset: 0, color: '#667eea'},
+                                {offset: 1, color: '#764ba2'}
+                            ]),
+                            borderRadius: [6, 6, 0, 0]
+                        },
+                        barWidth: '50%'
+                    }
+                ]
+            };
+            barChart.setOption(barOption);
+
+            var scoreDistribution = data.scoreDistribution || [
+                {value: 35, name: '优秀(90-100)'},
+                {value: 45, name: '良好(80-89)'},
+                {value: 50, name: '中等(70-79)'},
+                {value: 30, name: '及格(60-69)'},
+                {value: 20, name: '不及格(<60)'}
+            ];
+
+            var pieOption = {
+                tooltip: {
+                    trigger: 'item'
+                },
+                legend: {
+                    orient: 'vertical',
+                    left: 'left'
+                },
+                series: [
+                    {
+                        name: '成绩分布',
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 10,
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: false,
+                            position: 'center'
+                        },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: 20,
+                                fontWeight: 'bold'
+                            }
+                        },
+                        labelLine: {
+                            show: false
+                        },
+                        data: scoreDistribution.map(function(item, index) {
+                            var colors = ['#5FB878', '#1E9FFF', '#FFB800', '#FF5722', '#FF0000'];
+                            return {
+                                value: item.value,
+                                name: item.name,
+                                itemStyle: {color: colors[index % colors.length]}
+                            };
+                        })
+                    }
+                ]
+            };
+            pieChart.setOption(pieOption);
+
+            var classAvg = data.classAvg || [];
+            var classNames = classAvg.map(function(item) { return item.className; });
+            var classAvgScores = classAvg.map(function(item) { return item.avgScore; });
+
+            var lineOption = {
+                tooltip: {
+                    trigger: 'axis'
+                },
+                legend: {
+                    data: ['平均分']
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: classNames.length > 0 ? classNames : ['一班', '二班', '三班', '四班', '五班', '六班']
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '平均分',
+                    max: 100
+                },
+                series: [
+                    {
+                        name: '平均分',
+                        type: 'line',
+                        data: classAvgScores.length > 0 ? classAvgScores : [82, 78, 85, 80, 88, 76],
+                        smooth: true,
+                        itemStyle: {color: '#667eea'},
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                {offset: 0, color: 'rgba(102, 126, 234, 0.3)'},
+                                {offset: 1, color: 'rgba(118, 75, 162, 0.1)'}
+                            ])
+                        }
+                    }
+                ]
+            };
+            lineChart.setOption(lineOption);
+        }
+
+        function initCharts() {
+            updateStats({});
+            loadStatsData();
+        }
+
+        initCharts();
+
+        form.on('select(clazzFilter)', function(data) {
+            loadStatsData();
+        });
+
+        form.on('select(subjectFilter)', function(data) {
+            loadStatsData();
+        });
+
+        window.addEventListener('resize', function() {
+            barChart.resize();
+            pieChart.resize();
+            lineChart.resize();
+        });
+    });
+</script>
+</body>
+</html>

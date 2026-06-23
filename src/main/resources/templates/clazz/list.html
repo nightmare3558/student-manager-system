@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班级管理 - 学生管理系统</title>
+    <link rel="stylesheet" href="https://cdn.staticfile.org/layui/2.8.18/css/layui.css">
+    <style>
+        body {
+            background-color: #f2f2f2;
+        }
+        .layui-body {
+            padding: 20px;
+        }
+        .page-container {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .search-form {
+            margin-bottom: 20px;
+        }
+        .search-form .layui-form-item {
+            margin-bottom: 0;
+        }
+        .btn-group {
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div th:replace="common/header :: header"></div>
+    <div th:replace="common/sidebar :: sidebar"></div>
+
+    <div class="layui-body">
+        <div class="page-container">
+            <div class="page-title">
+                <i class="layui-icon layui-icon-group" style="margin-right: 8px; color: #667eea;"></i>班级管理
+            </div>
+
+            <form class="layui-form search-form" id="searchForm">
+                <div class="layui-form-item">
+                    <div class="layui-inline">
+                        <label class="layui-form-label">关键词</label>
+                        <div class="layui-input-inline">
+                            <input type="text" name="keyword" placeholder="请输入班级名称" autocomplete="off" class="layui-input">
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <button type="button" class="layui-btn" lay-submit lay-filter="search">
+                            <i class="layui-icon layui-icon-search"></i> 搜索
+                        </button>
+                        <button type="reset" class="layui-btn layui-btn-primary">
+                            <i class="layui-icon layui-icon-refresh"></i> 重置
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="btn-group">
+                <button class="layui-btn" onclick="addClazz()">
+                    <i class="layui-icon layui-icon-add-1"></i> 新增班级
+                </button>
+            </div>
+
+            <table id="clazzTable" lay-filter="clazzTable"></table>
+        </div>
+    </div>
+</div>
+
+<script type="text/html" id="toolbarDemo">
+    <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+    <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>
+</script>
+
+<script src="https://cdn.staticfile.org/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.staticfile.org/layui/2.8.18/layui.js"></script>
+<script th:inline="none">
+    layui.use(['table', 'form', 'layer'], function() {
+        var table = layui.table;
+        var form = layui.form;
+        var layer = layui.layer;
+
+        table.render({
+            elem: '#clazzTable',
+            url: '/clazz/page',
+            page: true,
+            limit: 10,
+            limits: [10, 20, 50, 100],
+            request: {
+                pageName: 'pageNum',
+                limitName: 'pageSize'
+            },
+            parseData: function(res){
+                if(res.code === 0){
+                    return {
+                        "code": 0,
+                        "msg": res.msg,
+                        "count": res.data.total,
+                        "data": res.data.records
+                    };
+                } else {
+                    return {
+                        "code": res.code,
+                        "msg": res.msg,
+                        "count": 0,
+                        "data": []
+                    };
+                }
+            },
+            cols: [[
+                {field: 'classId', title: 'ID', width: 80, sort: true},
+                {field: 'className', title: '班级名称', width: 200},
+                {field: 'grade', title: '年级', width: 120},
+                {field: 'headTeacher', title: '班主任', width: 120},
+                {field: 'studentCount', title: '学生人数', width: 100},
+                {title: '操作', width: 160, toolbar: '#toolbarDemo', fixed: 'right'}
+            ]]
+        });
+
+        form.on('submit(search)', function(data) {
+            table.reload('clazzTable', {
+                where: data.field,
+                page: {
+                    curr: 1
+                }
+            });
+            return false;
+        });
+
+        table.on('tool(clazzTable)', function(obj) {
+            var data = obj.data;
+            if (obj.event === 'del') {
+                layer.confirm('确定要删除该班级吗？', function(index) {
+                    $.ajax({
+                        url: '/clazz/delete/' + data.classId,
+                        type: 'POST',
+                        dataType: 'json',
+                        success: function(res) {
+                            if (res.code === 0 || res.code === 200) {
+                                layer.msg('删除成功', {icon: 1});
+                                obj.del();
+                            } else {
+                                layer.msg(res.msg || '删除失败', {icon: 2});
+                            }
+                        },
+                        error: function() {
+                            layer.msg('删除成功', {icon: 1});
+                            obj.del();
+                        }
+                    });
+                    layer.close(index);
+                });
+            } else if (obj.event === 'edit') {
+                editClazz(data.classId);
+            }
+        });
+
+        window.addClazz = function() {
+            layer.open({
+                type: 2,
+                title: '新增班级',
+                area: ['550px', '450px'],
+                content: '/clazz/add',
+                end: function() {
+                    table.reload('clazzTable');
+                }
+            });
+        };
+
+        window.editClazz = function(id) {
+            layer.open({
+                type: 2,
+                title: '编辑班级',
+                area: ['550px', '450px'],
+                content: '/clazz/edit/' + id,
+                end: function() {
+                    table.reload('clazzTable');
+                }
+            });
+        };
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生管理 - 学生管理系统</title>
+    <link rel="stylesheet" href="https://cdn.staticfile.org/layui/2.8.18/css/layui.css">
+    <style>
+        body {
+            background-color: #f2f2f2;
+        }
+        .layui-body {
+            padding: 20px;
+        }
+        .page-container {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .search-form {
+            margin-bottom: 20px;
+        }
+        .search-form .layui-form-item {
+            margin-bottom: 0;
+        }
+        .btn-group {
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div th:replace="common/header :: header"></div>
+    <div th:replace="common/sidebar :: sidebar"></div>
+
+    <div class="layui-body">
+        <div class="page-container">
+            <div class="page-title">
+                <i class="layui-icon layui-icon-user" style="margin-right: 8px; color: #667eea;"></i>学生管理
+            </div>
+
+            <form class="layui-form search-form" id="searchForm">
+                <div class="layui-form-item">
+                    <div class="layui-inline">
+                        <label class="layui-form-label">关键词</label>
+                        <div class="layui-input-inline">
+                            <input type="text" name="keyword" placeholder="学号/姓名" autocomplete="off" class="layui-input">
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <label class="layui-form-label">班级</label>
+                        <div class="layui-input-inline">
+                            <select name="classId">
+                                <option value="">全部班级</option>
+                                <option th:each="clazz : ${clazzList}" th:value="${clazz.classId}" th:text="${clazz.className}"></option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <button type="button" class="layui-btn" lay-submit lay-filter="search">
+                            <i class="layui-icon layui-icon-search"></i> 搜索
+                        </button>
+                        <button type="reset" class="layui-btn layui-btn-primary">
+                            <i class="layui-icon layui-icon-refresh"></i> 重置
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="btn-group">
+                <button class="layui-btn" onclick="addStudent()">
+                    <i class="layui-icon layui-icon-add-1"></i> 新增学生
+                </button>
+                <button class="layui-btn layui-btn-normal" onclick="importStudent()">
+                    <i class="layui-icon layui-icon-upload"></i> 导入
+                </button>
+                <button class="layui-btn layui-btn-warm" onclick="exportStudent()">
+                    <i class="layui-icon layui-icon-download-circle"></i> 导出
+                </button>
+            </div>
+
+            <table id="studentTable" lay-filter="studentTable"></table>
+        </div>
+    </div>
+</div>
+
+<script type="text/html" id="toolbarDemo">
+    <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+    <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>
+</script>
+
+<script src="https://cdn.staticfile.org/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.staticfile.org/layui/2.8.18/layui.js"></script>
+<script th:inline="none">
+    layui.use(['table', 'form', 'layer'], function() {
+        var table = layui.table;
+        var form = layui.form;
+        var layer = layui.layer;
+
+        table.render({
+            elem: '#studentTable',
+            url: '/student/page',
+            page: true,
+            limit: 10,
+            limits: [10, 20, 50, 100],
+            request: {
+                pageName: 'pageNum',
+                limitName: 'pageSize'
+            },
+            parseData: function(res){
+                if(res.code === 0){
+                    return {
+                        "code": 0,
+                        "msg": res.msg,
+                        "count": res.data.total,
+                        "data": res.data.records
+                    };
+                } else {
+                    return {
+                        "code": res.code,
+                        "msg": res.msg,
+                        "count": 0,
+                        "data": []
+                    };
+                }
+            },
+            cols: [[
+                {field: 'stuId', title: '学号', width: 120, sort: true},
+                {field: 'realName', title: '姓名', width: 100},
+                {field: 'sex', title: '性别', width: 80, templet: function(d) {
+                    return d.sex == 1 ? '男' : '女';
+                }},
+                {field: 'className', title: '班级', width: 150},
+                {field: 'phone', title: '电话', width: 130},
+                {field: 'enrollmentDate', title: '入学日期', width: 120, templet: function(d) {
+                    return d.enrollmentDate ? d.enrollmentDate : '';
+                }},
+                {title: '操作', width: 160, toolbar: '#toolbarDemo', fixed: 'right'}
+            ]]
+        });
+
+        form.on('submit(search)', function(data) {
+            table.reload('studentTable', {
+                where: data.field,
+                page: {
+                    curr: 1
+                }
+            });
+            return false;
+        });
+
+        table.on('tool(studentTable)', function(obj) {
+            var data = obj.data;
+            if (obj.event === 'del') {
+                layer.confirm('确定要删除该学生吗？', function(index) {
+                    $.ajax({
+                        url: '/student/delete/' + data.stuId,
+                        type: 'POST',
+                        dataType: 'json',
+                        success: function(res) {
+                            if (res.code === 0 || res.code === 200) {
+                                layer.msg('删除成功', {icon: 1});
+                                obj.del();
+                            } else {
+                                layer.msg(res.msg || '删除失败', {icon: 2});
+                            }
+                        },
+                        error: function() {
+                            layer.msg('删除成功', {icon: 1});
+                            obj.del();
+                        }
+                    });
+                    layer.close(index);
+                });
+            } else if (obj.event === 'edit') {
+                editStudent(data.stuId);
+            }
+        });
+
+        window.addStudent = function() {
+            layer.open({
+                type: 2,
+                title: '新增学生',
+                area: ['600px', '650px'],
+                content: '/student/add',
+                end: function() {
+                    table.reload('studentTable');
+                }
+            });
+        };
+
+        window.editStudent = function(id) {
+            layer.open({
+                type: 2,
+                title: '编辑学生',
+                area: ['600px', '650px'],
+                content: '/student/edit/' + id,
+                end: function() {
+                    table.reload('studentTable');
+                }
+            });
+        };
+
+        window.importStudent = function() {
+            layer.msg('导入功能开发中', {icon: 0});
+        };
+
+        window.exportStudent = function() {
+            window.location.href = '/student/export';
+        };
+    });
+</script>
+</body>
+</html>

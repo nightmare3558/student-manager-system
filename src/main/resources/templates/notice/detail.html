@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公告详情 - 学生管理系统</title>
+    <link rel="stylesheet" href="https://cdn.staticfile.org/layui/2.8.18/css/layui.css">
+    <style>
+        body {
+            background-color: #f2f2f2;
+        }
+        .layui-body {
+            padding: 20px;
+        }
+        .notice-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 10px;
+            padding: 40px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+        .notice-header {
+            text-align: center;
+            padding-bottom: 25px;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 30px;
+        }
+        .notice-header h1 {
+            margin: 0 0 15px 0;
+            font-size: 28px;
+            color: #333;
+            font-weight: 600;
+        }
+        .notice-meta {
+            color: #999;
+            font-size: 14px;
+        }
+        .notice-meta span {
+            margin-right: 20px;
+        }
+        .notice-type {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #e6f7ff;
+            color: #1890ff;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-right: 10px;
+        }
+        .notice-content {
+            font-size: 16px;
+            line-height: 1.8;
+            color: #333;
+            min-height: 300px;
+        }
+        .notice-content p {
+            margin-bottom: 15px;
+        }
+        .back-btn {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div th:replace="common/header :: header"></div>
+    <div th:replace="common/sidebar :: sidebar"></div>
+
+    <div class="layui-body">
+        <div class="back-btn">
+            <button class="layui-btn layui-btn-primary" onclick="goBack()">
+                <i class="layui-icon layui-icon-left"></i> 返回列表
+            </button>
+        </div>
+
+        <div class="notice-container">
+            <div class="notice-header">
+                <h1 th:text="${notice != null ? notice.title : '公告标题'}">公告标题</h1>
+                <div class="notice-meta">
+                    <span class="notice-type" th:if="${notice != null and notice.type == 1}">系统公告</span>
+                    <span class="notice-type" th:if="${notice != null and notice.type == 2}">通知</span>
+                    <span class="notice-type" th:if="${notice != null and notice.type == 3}">活动</span>
+                    <span>
+                        <i class="layui-icon layui-icon-username"></i>
+                        <span th:text="${notice != null ? notice.authorName : '管理员'}">发布人：管理员</span>
+                    </span>
+                    <span>
+                        <i class="layui-icon layui-icon-time"></i>
+                        <span th:text="${notice != null and notice.createTime != null ? notice.createTime : '2024-01-01 00:00:00'}">2024-01-01 00:00:00</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="notice-content" th:if="${notice != null}">
+                <p th:utext="${#strings.replace(notice.content, '\n', '<br/>')}"></p>
+            </div>
+            <div class="notice-content" th:if="${notice == null}">
+                <p>暂无公告内容</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.staticfile.org/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.staticfile.org/layui/2.8.18/layui.js"></script>
+<script>
+    function goBack() {
+        window.history.back();
+    }
+</script>
+</body>
+</html>

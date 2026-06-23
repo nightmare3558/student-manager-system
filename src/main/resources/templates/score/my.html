@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的成绩 - 学生管理系统</title>
+    <link rel="stylesheet" href="https://cdn.staticfile.org/layui/2.8.18/css/layui.css">
+    <style>
+        body { background-color: #f2f2f2; }
+        .layui-body { padding: 20px; }
+        .page-container {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .search-form { margin-bottom: 20px; }
+        .search-form .layui-form-item { margin-bottom: 0; }
+        .score-summary {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .summary-card {
+            flex: 1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .summary-card .num {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .summary-card .label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .summary-card.green { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .summary-card.orange { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .summary-card.blue { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+    </style>
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div th:replace="common/header :: header"></div>
+    <div th:replace="common/sidebar :: sidebar"></div>
+
+    <div class="layui-body">
+        <div class="page-container">
+            <div class="page-title">
+                <i class="layui-icon layui-icon-chart" style="margin-right: 8px; color: #667eea;"></i>我的成绩
+            </div>
+
+            <div class="score-summary">
+                <div class="summary-card">
+                    <div class="num" id="totalCount">0</div>
+                    <div class="label">总科目数</div>
+                </div>
+                <div class="summary-card green">
+                    <div class="num" id="avgScore">0</div>
+                    <div class="label">平均分</div>
+                </div>
+                <div class="summary-card orange">
+                    <div class="num" id="maxScore">0</div>
+                    <div class="label">最高分</div>
+                </div>
+                <div class="summary-card blue">
+                    <div class="num" id="minScore">0</div>
+                    <div class="label">最低分</div>
+                </div>
+            </div>
+
+            <form class="layui-form search-form" id="searchForm">
+                <input type="hidden" name="stuId" th:value="${stuId}">
+                <div class="layui-form-item">
+                    <div class="layui-inline">
+                        <label class="layui-form-label">科目</label>
+                        <div class="layui-input-inline">
+                            <input type="text" name="subject" placeholder="请输入科目" autocomplete="off" class="layui-input">
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <button type="button" class="layui-btn" lay-submit lay-filter="search">
+                            <i class="layui-icon layui-icon-search"></i> 搜索
+                        </button>
+                        <button type="reset" class="layui-btn layui-btn-primary">
+                            <i class="layui-icon layui-icon-refresh"></i> 重置
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <table id="scoreTable" lay-filter="scoreTable"></table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.staticfile.org/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.staticfile.org/layui/2.8.18/layui.js"></script>
+<script th:inline="none">
+    layui.use(['table', 'form'], function() {
+        var table = layui.table;
+        var form = layui.form;
+
+        var stuId = $('input[name="stuId"]').val();
+
+        table.render({
+            elem: '#scoreTable',
+            url: '/score/page',
+            page: true,
+            limit: 10,
+            limits: [10, 20, 50, 100],
+            where: { stuId: stuId },
+            request: {
+                pageName: 'pageNum',
+                limitName: 'pageSize'
+            },
+            parseData: function(res) {
+                if (res.code === 0) {
+                    return { code: 0, msg: res.msg, count: res.data.count, data: res.data.data };
+                } else {
+                    return { code: res.code, msg: res.msg, count: 0, data: [] };
+                }
+            },
+            cols: [[
+                {field: 'scoreId', title: 'ID', width: 80, sort: true},
+                {field: 'stuId', title: '学号', width: 120},
+                {field: 'realName', title: '姓名', width: 100},
+                {field: 'className', title: '班级', width: 180},
+                {field: 'subject', title: '科目', width: 150},
+                {field: 'score', title: '分数', width: 100, sort: true, templet: function(d) {
+                    var color = d.score >= 90 ? '#009688' : (d.score >= 60 ? '#1E9FFF' : '#FF5722');
+                    return '<span style="color:' + color + ';font-weight:bold;">' + d.score + '</span>';
+                }},
+                {field: 'semester', title: '学期', width: 160},
+                {field: 'examType', title: '考试类型', width: 120}
+            ]],
+            done: function(res) {
+                calculateSummary(res.data || []);
+            }
+        });
+
+        form.on('submit(search)', function(data) {
+            table.reload('scoreTable', {
+                where: data.field,
+                page: { curr: 1 }
+            });
+            return false;
+        });
+
+        function calculateSummary(data) {
+            if (!data || data.length === 0) {
+                $('#totalCount').text('0');
+                $('#avgScore').text('0');
+                $('#maxScore').text('0');
+                $('#minScore').text('0');
+                return;
+            }
+            var total = data.length;
+            var sum = 0, max = 0, min = 100;
+            for (var i = 0; i < total; i++) {
+                var s = parseFloat(data[i].score) || 0;
+                sum += s;
+                if (s > max) max = s;
+                if (s < min) min = s;
+            }
+            var avg = (sum / total).toFixed(1);
+            $('#totalCount').text(total);
+            $('#avgScore').text(avg);
+            $('#maxScore').text(max);
+            $('#minScore').text(min === 100 && total === 0 ? 0 : min);
+        }
+    });
+</script>
+</body>
+</html>

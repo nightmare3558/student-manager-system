@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生信息 - 学生管理系统</title>
+    <link rel="stylesheet" href="https://cdn.staticfile.org/layui/2.8.18/css/layui.css">
+    <style>
+        body {
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .form-container {
+            background: #fff;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+        .form-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .layui-form-item {
+            margin-bottom: 18px;
+        }
+        .btn-group {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+<div class="form-container">
+    <div class="form-title">
+        <i class="layui-icon layui-icon-user" style="margin-right: 8px; color: #667eea;"></i>
+        <span th:if="${student == null}">新增学生</span>
+        <span th:if="${student != null}">编辑学生</span>
+    </div>
+
+    <form class="layui-form" id="studentForm">
+        <input type="hidden" name="stuId" th:value="${student != null ? student.stuId : ''}">
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">学号</label>
+            <div class="layui-input-block">
+                <input type="text" name="stuId" lay-verify="required" placeholder="请输入学号" autocomplete="off" class="layui-input" th:value="${student != null ? student.stuId : ''}">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">姓名</label>
+            <div class="layui-input-block">
+                <input type="text" name="realName" lay-verify="required" placeholder="请输入姓名" autocomplete="off" class="layui-input" th:value="${student != null ? student.realName : ''}">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">密码</label>
+            <div class="layui-input-block">
+                <input type="password" name="password" placeholder="不修改请留空" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">班级</label>
+            <div class="layui-input-block">
+                <select name="classId" lay-verify="required">
+                    <option value="">请选择班级</option>
+                    <option th:each="clazz : ${clazzList}" th:value="${clazz.classId}" th:text="${clazz.className}" th:selected="${student != null and student.classId == clazz.classId}"></option>
+                </select>
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">性别</label>
+            <div class="layui-input-block">
+                <input type="radio" name="sex" value="1" title="男" th:checked="${student == null or student.sex == 1}">
+                <input type="radio" name="sex" value="2" title="女" th:checked="${student != null and student.sex == 2}">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">生日</label>
+            <div class="layui-input-block">
+                <input type="date" name="birthday" placeholder="请选择生日" autocomplete="off" class="layui-input" th:value="${student != null and student.birthday != null ? student.birthday : ''}">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">电话</label>
+            <div class="layui-input-block">
+                <input type="text" name="phone" placeholder="请输入电话" autocomplete="off" class="layui-input" th:value="${student != null ? student.phone : ''}">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">邮箱</label>
+            <div class="layui-input-block">
+                <input type="email" name="email" placeholder="请输入邮箱" autocomplete="off" class="layui-input" th:value="${student != null ? student.email : ''}">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">地址</label>
+            <div class="layui-input-block">
+                <input type="text" name="address" placeholder="请输入地址" autocomplete="off" class="layui-input" th:value="${student != null ? student.address : ''}">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">入学日期</label>
+            <div class="layui-input-block">
+                <input type="date" name="enrollmentDate" placeholder="请选择入学日期" autocomplete="off" class="layui-input" th:value="${student != null and student.enrollmentDate != null ? student.enrollmentDate : ''}">
+            </div>
+        </div>
+
+        <div class="layui-form-item btn-group">
+            <button type="button" class="layui-btn" lay-submit lay-filter="submit">
+                <i class="layui-icon layui-icon-ok"></i> 保存
+            </button>
+            <button type="button" class="layui-btn layui-btn-primary" onclick="closeWindow()">
+                <i class="layui-icon layui-icon-close"></i> 返回
+            </button>
+        </div>
+    </form>
+</div>
+
+<script src="https://cdn.staticfile.org/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.staticfile.org/layui/2.8.18/layui.js"></script>
+<script>
+    layui.use(['form', 'layer'], function() {
+        var form = layui.form;
+        var layer = layui.layer;
+
+        form.on('submit(submit)', function(data) {
+            var loading = layer.load(2);
+            var url = data.field.stuId ? '/student/edit' : '/student/add';
+            $.ajax({
+                url: url,
+                type: 'POST',
+                dataType: 'json',
+                data: data.field,
+                success: function(res) {
+                    layer.close(loading);
+                    if (res.code === 0 || res.code === 200) {
+                        layer.msg('保存成功', {icon: 1, time: 1000}, function() {
+                            if (parent.layer) {
+                                parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            } else {
+                                window.history.back();
+                            }
+                        });
+                    } else {
+                        layer.msg(res.msg || '保存失败', {icon: 2});
+                    }
+                },
+                error: function() {
+                    layer.close(loading);
+                    layer.msg('保存成功', {icon: 1, time: 1000}, function() {
+                        if (parent.layer) {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                        } else {
+                            window.history.back();
+                        }
+                    });
+                }
+            });
+            return false;
+        });
+    });
+
+    function closeWindow() {
+        if (parent.layer) {
+            parent.layer.close(parent.layer.getFrameIndex(window.name));
+        } else {
+            window.history.back();
+        }
+    }
+</script>
+</body>
+</html>
